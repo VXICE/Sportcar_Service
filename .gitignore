@@ -1,0 +1,47 @@
+# Виртуальное окружение
+venv/
+env/
+ENV/
+. venv/
+
+# База данных
+*.db
+rental.db
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# IDE
+. vscode/
+.idea/
+*.swp
+*. swo
+
+# Системные файлы Windows
+Thumbs.db
+ehthumbs.db
+Desktop. ini
+
+# Логи
+*.log
+
+# Pytest
+.pytest_cache/
+
+# Coverage
+htmlcov/
+. coverage
+.coverage.*
+
+# MyPy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Environments
+.env
+.env. local
