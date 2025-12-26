@@ -1,0 +1,172 @@
+<! DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сервис аренды транспорта</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚗 Сервис аренды премиум транспорта</h1>
+            <p class="subtitle">Автомобили • Вертолёты • Яхты</p>
+        </header>
+
+        <!-- Форма добавления заявки -->
+        <section class="form-section">
+            <h2>Добавить новую заявку</h2>
+            <form action="/api/bookings" method="POST" class="booking-form">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="vehicle_type">Тип транспорта: </label>
+                        <select name="vehicle_type" id="vehicle_type" required>
+                            <option value="car">🚗 Автомобиль</option>
+                            <option value="helicopter">🚁 Вертолёт</option>
+                            <option value="yacht">🛥️ Яхта</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="client_name">Имя клиента:</label>
+                        <input type="text" name="client_name" id="client_name" required
+                               placeholder="Иван Иванов" minlength="2">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="client_phone">Телефон: </label>
+                        <input type="tel" name="client_phone" id="client_phone" required
+                               placeholder="+7 (999) 123-45-67">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="rental_date">Дата аренды:</label>
+                        <input type="date" name="rental_date" id="rental_date" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="rental_time">Время: </label>
+                        <input type="time" name="rental_time" id="rental_time" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="duration_hours">Длительность (часов):</label>
+                        <input type="number" name="duration_hours" id="duration_hours"
+                               required min="1" max="720" value="1">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Создать заявку</button>
+            </form>
+        </section>
+
+        <!-- Список заявок -->
+        <section class="bookings-section">
+            <h2>Текущие заявки ({{ bookings|length }})</h2>
+
+            {% if bookings %}
+            <div class="bookings-grid">
+                {% for booking in bookings %}
+                <div class="booking-card">
+                    <div class="booking-header">
+                        <span class="vehicle-badge vehicle-{{ booking.vehicle_type }}">
+                            {% if booking.vehicle_type == 'car' %}
+                                🚗 Автомобиль
+                            {% elif booking.vehicle_type == 'helicopter' %}
+                                🚁 Вертолёт
+                            {% else %}
+                                🛥️ Яхта
+                            {% endif %}
+                        </span>
+                        <span class="booking-id">#{{ booking.id }}</span>
+                    </div>
+
+                    <div class="vehicle-icon">
+                        {% if booking. vehicle_type == 'car' %}
+                            <div class="icon">🚗</div>
+                        {% elif booking.vehicle_type == 'helicopter' %}
+                            <div class="icon">🚁</div>
+                        {% else %}
+                            <div class="icon">🛥️</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="booking-info">
+                        <p><strong>Клиент:</strong> {{ booking.client_name }}</p>
+                        <p><strong>Телефон:</strong> {{ booking.client_phone }}</p>
+                        <p><strong>Дата:</strong> {{ booking.rental_date }}</p>
+                        <p><strong>Время:</strong> {{ booking.rental_time }}</p>
+                        <p><strong>Длительность:</strong> {{ booking. duration_hours }} ч. </p>
+                        <p class="created-at">Создано: {{ booking.created_at }}</p>
+                    </div>
+
+                    <div class="booking-actions">
+                        <button onclick="showEditModal({{ booking.id }}, '{{ booking.rental_date }}', '{{ booking. rental_time }}')"
+                                class="btn btn-edit">
+                            📅 Перенести
+                        </button>
+
+                        <form action="/api/bookings/{{ booking.id }}/delete" method="POST"
+                              style="display: inline;"
+                              onsubmit="return confirm('Удалить заявку #{{ booking.id }}?');">
+                            <button type="submit" class="btn btn-delete">🗑️ Удалить</button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <p>📋 Заявок пока нет. Создайте первую заявку! </p>
+            </div>
+            {% endif %}
+        </section>
+    </div>
+
+    <!-- Модальное окно для переноса даты -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeEditModal()">&times;</span>
+            <h2>📅 Перенести заявку</h2>
+            <form id="editForm" method="POST">
+                <div class="form-group">
+                    <label for="edit_rental_date">Новая дата: </label>
+                    <input type="date" name="rental_date" id="edit_rental_date" required>
+                </div>
+                <div class="form-group">
+                    <label for="edit_rental_time">Новое время:</label>
+                    <input type="time" name="rental_time" id="edit_rental_time" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function showEditModal(bookingId, currentDate, currentTime) {
+            const modal = document.getElementById('editModal');
+            const form = document.getElementById('editForm');
+            form.action = `/api/bookings/${bookingId}/update`;
+            document.getElementById('edit_rental_date').value = currentDate;
+            document.getElementById('edit_rental_time').value = currentTime;
+            modal.style.display = 'block';
+        }
+
+        function closeEditModal() {
+            document.getElementById('editModal').style.display = 'none';
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('editModal');
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        // Установить минимальную дату - сегодня
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('rental_date').setAttribute('min', today);
+        document.getElementById('edit_rental_date').setAttribute('min', today);
+    </script>
+</body>
+</html>
